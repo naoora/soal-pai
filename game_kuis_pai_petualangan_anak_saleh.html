@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Kuis PAI – Petualangan Anak Saleh</title>
+<style>
+:root{--green:#287653;--mint:#eaf5ee;--cream:#fffaf0;--ink:#24352d;--muted:#66766d;--line:#dce8df;--gold:#f4c96b}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#f5f8ee,#fff8ed);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 56px}
+.hero{background:linear-gradient(135deg,#245f49,#4b9871);color:white;border-radius:24px;padding:30px 24px;text-align:center;box-shadow:0 12px 30px #244b3320}
+.hero .symbol{font-size:42px}.hero h1{margin:8px 0;font-size:clamp(26px,5vw,40px)}.hero p{margin:0;color:#e5f4e9}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}.pill{background:#ffffff22;border:1px solid #ffffff55;border-radius:999px;padding:6px 12px;font-size:13px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:20px;box-shadow:0 6px 22px #263c2d0a}
+h2{font-size:22px;margin:0 0 6px;color:var(--green)}.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+.progress-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);margin:12px 0 7px}.track{height:9px;background:#edf2ed;border-radius:20px;overflow:hidden}.bar{height:100%;width:0;background:#4a9a70;transition:width .2s}
+.question{padding:17px 0;border-bottom:1px solid #edf1ed}.question:last-child{border-bottom:0}.qtitle{font-weight:650;margin-bottom:11px}.number{display:inline-grid;place-items:center;background:var(--mint);color:var(--green);font-weight:750;width:29px;height:29px;border-radius:9px;margin-right:8px;font-size:13px}
+.options{display:grid;gap:8px}.option{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:.15s}.option:hover{border-color:#8ab99a;background:#fbfefb}.option input{margin-top:5px;accent-color:var(--green)}.option.correct{background:#edf8ef;border-color:#60a879}.option.wrong{background:#fff0ed;border-color:#df8b7c}
+input[type=text]{width:100%;border:1px solid #cddbd1;border-radius:11px;padding:12px 13px;font:inherit;outline:none}input[type=text]:focus{border-color:var(--green);box-shadow:0 0 0 3px #28765318}
+.feedback{font-size:13px;margin-top:8px;font-weight:650}.good{color:#247747}.bad{color:#b64c3d}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--green);color:white}button.secondary{background:#edf3ee;color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}
+.result{display:none;background:var(--mint);border:1px solid #c9e2d0;border-radius:16px;padding:18px;margin-top:18px}.result.show{display:block}.score{font-size:34px;font-weight:800;color:var(--green)}
+.note{font-size:13px;color:var(--muted)}.answer-key{margin-top:12px;padding:14px;background:#f7faf7;border-radius:12px;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:25px}
+@media(max-width:560px){.wrap{padding:14px 11px 36px}.hero{padding:25px 15px}.panel{padding:16px}.actions button{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="symbol">🌙 📖 ⭐</div>
+  <h1>Petualangan Anak Saleh</h1>
+  <p>Game Kuis Pendidikan Agama Islam</p>
+  <div class="pills"><span class="pill">25 Pilihan Ganda</span><span class="pill">10 Isian Singkat</span><span class="pill">Nilai Maksimal 100</span></div>
+</header>
+
+<section class="panel">
+  <h2>Babak 1 – Pilihan Ganda</h2>
+  <p class="sub">Pilih satu jawaban yang paling tepat. Setiap jawaban benar bernilai 2 poin.</p>
+  <div class="progress-row"><span>Progres pilihan ganda</span><strong id="mcCount">0/25 dijawab</strong></div>
+  <div class="track"><div class="bar" id="mcBar"></div></div>
+  <div id="mcQuestions"></div>
+</section>
+
+<section class="panel">
+  <h2>Babak 2 – Isian Singkat</h2>
+  <p class="sub">Tuliskan jawaban dengan singkat dan jelas. Setiap jawaban benar bernilai 5 poin.</p>
+  <div class="progress-row"><span>Progres isian singkat</span><strong id="shortCount">0/10 dijawab</strong></div>
+  <div class="track"><div class="bar" id="shortBar"></div></div>
+  <div id="shortQuestions"></div>
+</section>
+
+<section class="panel">
+  <h2>Siap melihat hasilnya?</h2>
+  <p class="sub">Pastikan semua soal sudah dijawab, lalu tekan tombol periksa.</p>
+  <div class="actions">
+    <button id="checkBtn" onclick="gradeQuiz()">Periksa Semua Jawaban</button>
+    <button class="secondary" onclick="resetQuiz()">Ulangi Kuis</button>
+  </div>
+  <div class="result" id="result">
+    <div class="note">HASIL KUIS KAMU</div>
+    <div class="score" id="score">0/100</div>
+    <h3 id="rank" style="margin:0 0 5px"></h3>
+    <div id="summary"></div>
+    <div class="answer-key" id="key"></div>
+  </div>
+</section>
+<footer>Terus semangat belajar, beribadah, dan berbuat baik. 🌷</footer>
+</div>
+<script>
+const mc = [
+["Huruf hijaiyah yang tidak dapat disambung dengan huruf sesudahnya adalah ...",["ب، ت، ث","ا، د، ذ","س، ش، ص","ف، ق، ك"],1],
+["Berikut ini huruf hijaiyah yang tidak bisa disambung dengan huruf setelahnya, kecuali ...",["ا","د","ر","ب"],3],
+["Jumlah huruf hijaiyah yang tidak dapat disambung dengan huruf sesudahnya adalah ...",["4","5","6","7"],2],
+["Mad thabi'i adalah bacaan panjang yang dibaca selama ...",["1 harakat","2 harakat","4 harakat","6 harakat"],1],
+["Huruf mad thabi'i ada tiga, yaitu ...",["ا، و، ي","ب، ت، ث","ا، ب، ت","و، ن، م"],0],
+["Salah satu keadaan yang menunjukkan bacaan mad thabi'i adalah ...",["Alif sukun didahului fathah","Wau sukun didahului fathah","Ya sukun didahului fathah","Huruf bertasydid"],0],
+["Surah Al-Kautsar terdiri atas ... ayat.",["2","3","4","5"],1],
+["Al-Kautsar artinya ...",["Nikmat yang banyak","Hari pembalasan","Waktu subuh","Pertolongan"],0],
+["Surah Al-Kautsar mengajarkan kita untuk ...",["Bermalas-malasan","Bersyukur dan beribadah kepada Allah","Menyombongkan diri","Mengejek orang lain"],1],
+["Salah satu cara bersyukur kepada Allah adalah ...",["Mengeluh setiap hari","Menggunakan nikmat untuk kebaikan","Membuang makanan","Tidak mau berbagi"],1],
+["Contoh bersyukur dengan lisan adalah ...",["Mengucapkan Alhamdulillah","Rajin berolahraga","Membantu teman","Belajar dengan tekun"],0],
+["Sifat wajib Allah yang berarti Allah Maha Mengetahui adalah ...",["Qudrat","Iradat","Ilmu","Hayat"],2],
+["Sifat wajib Allah yang berarti Allah Maha Mendengar adalah ...",["Sama'","Bashar","Kalam","Wujud"],0],
+["Wujud artinya ...",["Berkuasa","Ada","Mengetahui","Berkehendak"],1],
+["Sifat mustahil bagi Allah yang merupakan kebalikan dari Wujud adalah ...",["Fana","Huduts","Adam","Jahl"],2],
+["Sifat mustahil bagi Allah yang berarti bodoh adalah ...",["Jahl","'Ajz","Maut","Shamam"],0],
+["Husnudzan artinya ...",["Berburuk sangka","Berbaik sangka","Sombong","Iri hati"],1],
+["Contoh sikap husnudzan kepada teman adalah ...",["Langsung menuduh teman berbohong","Berpikir positif ketika teman belum membalas sapaan","Mengejek teman","Menyebarkan gosip"],1],
+["Orang yang mengumandangkan azan disebut ...",["Imam","Makmum","Muazin","Khatib"],2],
+["Azan dikumandangkan sebagai tanda ...",["Waktu salat telah tiba","Waktu bermain dimulai","Waktu makan siang","Waktu tidur"],0],
+["Nabi Muhammad SAW dilahirkan pada tahun ...",["Tahun Gajah","Tahun Hijrah","Tahun Badar","Tahun Fathu Makkah"],0],
+["Nabi Muhammad SAW lahir di kota ...",["Madinah","Makkah","Thaif","Yerusalem"],1],
+["Ayah Nabi Muhammad SAW bernama ...",["Abu Thalib","Abdul Muthalib","Abdullah","Abu Lahab"],2],
+["Ibu Nabi Muhammad SAW bernama ...",["Aminah","Khadijah","Halimah","Fatimah"],0],
+["Nabi Muhammad SAW mendapat gelar Al-Amin karena beliau ...",["Pandai berdagang","Sangat jujur dan dapat dipercaya","Memiliki banyak harta","Berani berperang"],1]
+];
+const short = [
+["Enam huruf hijaiyah yang tidak dapat disambung dengan huruf sesudahnya adalah ...",["ا د ذ ر ز و","ا، د، ذ، ر، ز، و","alif, dal, dzal, ra, zai, wau"]],
+["Mad thabi'i dibaca panjang sebanyak ... harakat.",["2","dua","2 harakat","dua harakat"]],
+["Surah Al-Kautsar terdiri dari ... ayat.",["3","tiga","3 ayat","tiga ayat"]],
+["Nama surah Al-Kautsar diambil dari kata Al-Kautsar yang berarti ...",["nikmat yang banyak","nikmat banyak","karunia yang banyak"]],
+["Ketika mendapatkan nikmat dari Allah, kita mengucapkan ...",["alhamdulillah","hamdalah"]],
+["Sifat wajib Allah yang berarti Allah Maha Melihat adalah ...",["bashar","bashor"]],
+["Lawan dari sifat wajib Allah Qudrat adalah sifat mustahil ...",["ajz","'ajz","ajzu"]],
+["Orang yang bertugas mengumandangkan azan disebut ...",["muazin","muadzin"]],
+["Nabi Muhammad SAW lahir pada tahun ...",["gajah","tahun gajah"]],
+["Ibu dan ayah Nabi Muhammad SAW bernama ... dan ...",["aminah dan abdullah","aminah, abdullah","abdullah dan aminah","abdullah, aminah"]]
+];
+const letters=["A","B","C","D"];
+let submitted=false;
+function render(){
+  document.getElementById("mcQuestions").innerHTML=mc.map((q,i)=>`<div class="question" id="mq${i}"><div class="qtitle"><span class="number">${i+1}</span>${q[0]}</div><div class="options">${q[1].map((o,j)=>`<label class="option" id="mo${i}_${j}"><input type="radio" name="mc${i}" value="${j}" onchange="updateProgress()"> <span><b>${letters[j]}.</b> ${o}</span></label>`).join("")}</div><div class="feedback" id="mf${i}"></div></div>`).join("");
+  document.getElementById("shortQuestions").innerHTML=short.map((q,i)=>`<div class="question" id="sq${i}"><div class="qtitle"><span class="number">${i+26}</span>${q[0]}</div><input type="text" id="sa${i}" placeholder="Tulis jawaban di sini..." oninput="updateProgress()"><div class="feedback" id="sf${i}"></div></div>`).join("");
+  updateProgress();
+}
+function updateProgress(){
+ const a=mc.filter((q,i)=>document.querySelector(`input[name="mc${i}"]:checked`)).length;
+ const b=short.filter((q,i)=>document.getElementById(`sa${i}`).value.trim()).length;
+ document.getElementById("mcCount").textContent=`${a}/25 dijawab`;
+ document.getElementById("shortCount").textContent=`${b}/10 dijawab`;
+ document.getElementById("mcBar").style.width=(a/25*100)+"%";
+ document.getElementById("shortBar").style.width=(b/10*100)+"%";
+}
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.,،؛:!?'"“”‘’]/g,"").replace(/\s+/g," ").trim()}
+function gradeQuiz(){
+ if(submitted)return;
+ const mcDone=mc.filter((q,i)=>document.querySelector(`input[name="mc${i}"]:checked`)).length;
+ const shDone=short.filter((q,i)=>document.getElementById(`sa${i}`).value.trim()).length;
+ if(mcDone!==25||shDone!==10){alert("Masih ada soal yang belum dijawab. Lengkapi semua 35 soal terlebih dahulu ya!");return}
+ let mcCorrect=0,shCorrect=0;
+ mc.forEach((q,i)=>{
+   const chosen=Number(document.querySelector(`input[name="mc${i}"]:checked`).value);
+   q[1].forEach((_,j)=>{const el=document.getElementById(`mo${i}_${j}`);if(j===q[2])el.classList.add("correct");else if(j===chosen)el.classList.add("wrong")});
+   const ok=chosen===q[2];if(ok)mcCorrect++;
+   const f=document.getElementById(`mf${i}`);f.textContent=ok?"✓ Benar":"✗ Jawaban yang tepat: "+letters[q[2]]+". "+q[1][q[2]];f.className="feedback "+(ok?"good":"bad");
+ });
+ short.forEach((q,i)=>{
+   const answer=norm(document.getElementById(`sa${i}`).value);
+   const ok=q[1].some(x=>norm(x)===answer);
+   if(ok)shCorrect++;
+   const f=document.getElementById(`sf${i}`);f.textContent=ok?"✓ Benar":"✗ Contoh jawaban: "+q[1][0];f.className="feedback "+(ok?"good":"bad");
+ });
+ const score=mcCorrect*2+shCorrect*5;
+ let rank=score>=90?"Bintang PAI ⭐":score>=80?"Anak Saleh Hebat 🌟":score>=70?"Pejuang Ilmu 💪":score>=60?"Semangat Belajar 🌱":"Ayo Berlatih Lagi! 📖";
+ document.getElementById("score").textContent=score+"/100";
+ document.getElementById("rank").textContent=rank;
+ document.getElementById("summary").textContent=`Pilihan ganda benar ${mcCorrect}/25 • Isian singkat benar ${shCorrect}/10.`;
+ document.getElementById("key").innerHTML="<b>Catatan:</b> Penilaian isian singkat menggunakan kecocokan jawaban. Jika jawabanmu benar tetapi berbeda penulisan, mintalah orang tua memeriksanya secara manual.";
+ document.getElementById("result").classList.add("show");
+ document.getElementById("result").scrollIntoView({behavior:"smooth",block:"center"});
+ submitted=true;document.getElementById("checkBtn").disabled=true;
+}
+function resetQuiz(){if(!confirm("Yakin ingin mengulang kuis dari awal?"))return;submitted=false;document.getElementById("result").classList.remove("show");document.getElementById("checkBtn").disabled=false;render();window.scrollTo({top:0,behavior:"smooth"})}
+render();
+</script>
+</body>
+</html>
